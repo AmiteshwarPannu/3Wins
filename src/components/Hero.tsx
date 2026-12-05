@@ -9,6 +9,7 @@ import { FloatingPhone } from './FloatingPhone'
 import { TestimonialCard } from './TestimonialCard'
 import { Headline } from './ui/Headline'
 import { Reveal, easeExpo } from './ui/Reveal'
+import { useMediaQuery } from '../lib/hooks'
 
 const featured = testimonials.filter((t) => t.featured).slice(0, 3)
 
@@ -23,9 +24,13 @@ export function Hero() {
   const ref = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const phoneY = useTransform(scrollYProgress, [0, 1], [0, -70])
-  const drift0 = useTransform(scrollYProgress, [0, 1], [0, cardLayout[0].drift])
-  const drift1 = useTransform(scrollYProgress, [0, 1], [0, cardLayout[1].drift])
-  const drift2 = useTransform(scrollYProgress, [0, 1], [0, cardLayout[2].drift])
+  // Cards drift only in the stacked layout. On phones they sit in a sideways
+  // scroller, which would clip any card that moves above its top edge.
+  const stacked = useMediaQuery('(min-width: 48rem)')
+  const drift = (i: number) => (stacked ? cardLayout[i].drift : 0)
+  const drift0 = useTransform(scrollYProgress, [0, 1], [0, drift(0)])
+  const drift1 = useTransform(scrollYProgress, [0, 1], [0, drift(1)])
+  const drift2 = useTransform(scrollYProgress, [0, 1], [0, drift(2)])
   const drifts = [drift0, drift1, drift2]
 
   return (
@@ -66,7 +71,7 @@ export function Hero() {
             aria-label="What people are saying"
             role="group"
             tabIndex={0}
-            className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:flex-col md:gap-5 md:overflow-visible md:px-0 md:pb-0 md:pl-4 3col:pl-0"
+            className="no-scrollbar -mx-5 -my-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pt-4 pb-10 md:mx-0 md:my-0 md:pt-0 md:flex-col md:gap-5 md:overflow-visible md:px-0 md:pb-0 md:pl-4 3col:pl-0"
           >
             {featured.map((testimonial, i) => (
               <m.div
@@ -78,8 +83,9 @@ export function Hero() {
                   initial={{ opacity: 0, x: 26 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 1.1, delay: 0.75 + i * 0.16, ease: easeExpo }}
+                  className="h-full md:h-auto"
                 >
-                  <TestimonialCard compact testimonial={testimonial} className={`glass ${cardLayout[i].depth}`} />
+                  <TestimonialCard compact testimonial={testimonial} className={`glass h-full md:h-auto ${cardLayout[i].depth}`} />
                 </m.div>
               </m.div>
             ))}
